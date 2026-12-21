@@ -122,7 +122,8 @@ jobs:
             "docker-compose.yml docker-compose.gpu.yml" \
             "docker-compose.yml docker-compose.prod.yml" \
             "docker-compose.yml docker-compose.gpu.yml docker-compose.prod.yml" \
-            "docker-compose.yml docker-compose.prod.yml docker-compose.worker-node.yml"
+            "docker-compose.yml docker-compose.prod.yml docker-compose.worker-node.yml" \
+            "docker-compose.yml docker-compose.gpu.yml docker-compose.prod.yml docker-compose.worker-node.yml"
           do
             args=()
             for file in $files; do args+=(-f "$file"); done
