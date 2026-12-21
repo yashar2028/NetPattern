@@ -218,8 +218,13 @@ to its own cores and GPUs. See [docs/deploy.md](docs/deploy.md#worker-capacity-b
 ## Production
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+compose="docker compose -f docker-compose.yml -f docker-compose.prod.yml"
+$compose pull && $compose up -d     # the images CI built (or: $compose up -d --build)
 ```
+
+On every merge into `main`, CI uploads the backend and frontend images to GitHub's container
+registry (`ghcr.io/yashar2028/netpattern-backend` and `-frontend`, tagged with the commit and
+`latest`); production runs those instead of building. `IMAGE_TAG=<commit>` picks a version.
 
 Once set up, merges into `main` deploy automatically after CI passes (`.github/workflows/deploy.yml`,
 switched off until the repository variable `DEPLOY_ENABLED` is `true`).

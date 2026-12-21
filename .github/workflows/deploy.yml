@@ -57,13 +57,18 @@ jobs:
           git fetch --quiet origin main
           git checkout --quiet --detach "$COMMIT"
           compose="docker compose -f docker-compose.yml -f docker-compose.prod.yml"
-          # Rebuilds the images on the server and replaces only the containers that changed.
-          $compose up -d --build --remove-orphans
+          # The images CI built and uploaded for this commit: downloaded, not built here.
+          export IMAGE_TAG="$COMMIT"
+          $compose pull --quiet
+          # Replaces only the containers whose image or settings changed.
+          $compose up -d --remove-orphans
           port="$(grep -E '^HTTP_PORT=' .env | tail -n 1 | cut -d= -f2)"
           for _ in $(seq 1 60); do
             if curl -fsS "http://localhost:${port:-80}/health"; then
               echo
               echo "deployed $COMMIT"
+              # Older versions stay in the registry; keep the server's disk free of them.
+              docker image prune -af --filter "until=24h" >/dev/null
               exit 0
             fi
             sleep 5
