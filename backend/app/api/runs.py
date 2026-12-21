@@ -35,6 +35,7 @@ from app.services.runs import (
     owned_dataset_version,
     resolve_datasets,
 )
+from app.services.worker import require_tier_served
 from app.workers import queue
 
 router = APIRouter(prefix="/v1", tags=["runs"])
@@ -87,6 +88,7 @@ async def start_run(
         raise ApiError(
             status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_run", "Cannot start the run", problem
         )
+    await require_tier_served(db, body.hardware_tier, user.id)
     version = await db.get(PipelineVersion, body.pipeline_version_id)
     pipeline = await db.get(Pipeline, version.pipeline_id) if version else None
     if version is None or pipeline is None or pipeline.sandbox_id != sandbox.id:
@@ -297,6 +299,7 @@ async def predict(
         )
     if not checkpoint_path(source.id, checkpoint).is_file():
         raise not_found("Checkpoint")
+    await require_tier_served(db, hardware_tier, user.id)
     if bool(files) == bool(dataset_version_id):
         raise ApiError(
             status.HTTP_422_UNPROCESSABLE_CONTENT,

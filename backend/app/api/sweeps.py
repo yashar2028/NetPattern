@@ -26,6 +26,7 @@ from app.models.sweep import Sweep
 from app.models.user import User
 from app.schemas.api import RunOut, _known_tier
 from app.services.runs import RunRequestError, resolve_datasets
+from app.services.worker import require_tier_served
 from app.workers import queue
 
 router = APIRouter(prefix="/v1", tags=["sweeps"])
@@ -126,6 +127,7 @@ async def start_sweep(
     sandbox = await owned_sandbox(db, sandbox_id, user)
     if problem := tier_problem(body.hardware_tier, sandbox.template):
         raise _invalid(problem)
+    await require_tier_served(db, body.hardware_tier, user.id)
     version = await db.get(PipelineVersion, body.pipeline_version_id)
     pipeline = await db.get(Pipeline, version.pipeline_id) if version else None
     if version is None or pipeline is None or pipeline.sandbox_id != sandbox.id:
