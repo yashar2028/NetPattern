@@ -68,9 +68,12 @@ CI (`.github/workflows/ci.yml`) runs on every push, on any branch: the linters, 
 the integration tests against PostgreSQL (with coverage), the frontend lint and build, a check of
 every compose file combination and a build of the Docker images. A pull request shows the results
 of its newest commit; `main` only accepts the merge when `Backend`, `Frontend` and `Docker` pass.
+On `main`, the `Docker` job also uploads the two images to GitHub's container registry, tagged
+with the commit.
 
-After CI passes on `main`, `.github/workflows/deploy.yml` deploys to the production server. It is
-switched off (the job shows as skipped) until the repository variable `DEPLOY_ENABLED` is `true`;
+After CI passes on `main`, `.github/workflows/deploy.yml` deploys to the production server: the
+server downloads that commit's images instead of building. It is switched off (the job shows as
+skipped) until the repository variable `DEPLOY_ENABLED` is `true`;
 see [docs/deploy.md](docs/deploy.md#deploy-from-github).
 
 Pre-commit (`pre-commit install`) runs black, isort, flake8, ESLint and gitleaks before each

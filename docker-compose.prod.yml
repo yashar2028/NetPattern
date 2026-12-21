@@ -1,17 +1,23 @@
 # Production on our own machine (PLAN Phase 7): one VM in a data centre, same images.
 #
-#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-#   (add -f docker-compose.gpu.yml on a GPU machine)
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml pull     # images CI built
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#   (add -f docker-compose.gpu.yml on a GPU machine; `up -d --build` builds them here instead)
 #
 # Differences from development: code comes from the images (no bind mounts), no reloaders,
 # the frontend is built and served by nginx on port 80 with the API on the same origin,
 # PostgreSQL and the API are not published, and code blocks are off unless enabled.
+#
+# Images: CI uploads them to GitHub's registry on every merge into main, tagged with the commit
+# and `latest`. IMAGE_TAG picks the version (the deploy workflow sets it to the tested commit);
+# `build:` is inherited from docker-compose.yml as a fallback.
 services:
   db:
     ports: !reset []
     restart: unless-stopped
 
   backend:
+    image: ghcr.io/yashar2028/netpattern-backend:${IMAGE_TAG:-latest}
     environment:
       APP_ENV: production
       CORS_ORIGINS: ${PUBLIC_URL:-http://localhost}
@@ -23,6 +29,7 @@ services:
     restart: unless-stopped
 
   worker:
+    image: ghcr.io/yashar2028/netpattern-backend:${IMAGE_TAG:-latest}
     environment:
       APP_ENV: production
       CODE_BLOCKS_ENABLED: ${CODE_BLOCKS_ENABLED:-false}
@@ -34,7 +41,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile.prod
-    image: netpattern-frontend:prod
+    image: ghcr.io/yashar2028/netpattern-frontend:${IMAGE_TAG:-latest}
     ports: !override
       - "${HTTP_PORT:-80}:80"
     volumes: !reset []
