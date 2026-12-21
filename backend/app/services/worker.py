@@ -59,6 +59,25 @@ async def live_workers(db: AsyncSession) -> list[WorkerNode]:
     )
 
 
+async def require_tier_served(db: AsyncSession, tier: str, account_id: str | None) -> None:
+    """Refuse a job no live worker would ever claim, instead of leaving it queued forever.
+
+    Without any live worker (tests, a worker still starting) the job is accepted and waits.
+    """
+    rows = await live_workers(db)
+    usable = [w for w in rows if w.account_id in (None, account_id)]
+    if not rows or any(tier in w.tiers for w in usable):
+        return
+    served = sorted({t for w in usable for t in w.tiers})
+    raise ApiError(
+        status.HTTP_409_CONFLICT,
+        "tier_unavailable",
+        "No machine runs this hardware tier",
+        f"no running worker serves the '{tier}' tier"
+        + (f" (available now: {', '.join(served)})" if served else ""),
+    )
+
+
 async def pick(
     db: AsyncSession, key: str, tier: str | None = None, account_id: str | None = None
 ) -> tuple[str | None, str]:

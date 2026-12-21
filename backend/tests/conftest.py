@@ -13,11 +13,26 @@ import pytest  # noqa: E402
 from httpx import ASGITransport, AsyncClient  # noqa: E402
 from sqlalchemy import delete, text  # noqa: E402
 
+from app.api import runs as runs_api  # noqa: E402
+from app.api import sweeps as sweeps_api  # noqa: E402
 from app.core.agreements import AGREEMENT_VERSION  # noqa: E402
 from app.db.session import AsyncSessionLocal  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models.user import User  # noqa: E402
 from app.services import storage  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def accept_any_tier(monkeypatch):
+    """API tests queue runs on the "gpu" tier so the dev stack's CPU worker leaves them alone.
+    No live worker serves "gpu" there, so the tier check would refuse them (tested in
+    test_registry.py)."""
+
+    async def accept(*args) -> None:
+        return None
+
+    for module in (runs_api, sweeps_api):
+        monkeypatch.setattr(module, "require_tier_served", accept)
 
 
 @pytest.fixture

@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import delete
 
+from app.core.errors import ApiError
 from app.db.session import AsyncSessionLocal
 from app.models.worker import WorkerNode
 from app.services import worker
@@ -61,3 +62,13 @@ async def test_routing_is_stable_respects_tiers_and_dedicated_machines(workers):
     assert spread == {PREFIX + "a", PREFIX + "b"}  # shared work avoids the dedicated machine
     assert dedicated == (PREFIX + "own", "http://own:9000")
     assert stale_url is None
+
+
+async def test_jobs_for_a_tier_no_live_worker_serves_are_refused(workers):
+    async with AsyncSessionLocal() as db:
+        await worker.require_tier_served(db, "gpu", None)  # worker b
+        with pytest.raises(ApiError) as refused:
+            await worker.require_tier_served(db, "cpu-large", None)
+
+    assert refused.value.status_code == 409
+    assert "available now: cpu, gpu" in refused.value.detail
